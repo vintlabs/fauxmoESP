@@ -308,6 +308,19 @@ bool fauxmoESP::_onTCPControl(AsyncClient *client, String url, String body) {
 
 			--id;
 
+			// Guard against out-of-range device ids: Alexa can send
+			// requests for devices that no longer exist in _devices
+			// (e.g. from a stale cached device list). Accessing
+			// _devices[id] in that case reads invalid memory, which
+			// crashes the device. Reply with a success response
+			// instead so the client doesn't stall waiting for a reply.
+			if (id >= _devices.size()) {
+				char response[strlen_P(FAUXMO_TCP_STATE_RESPONSE)+10];
+				snprintf_P(response, sizeof(response), FAUXMO_TCP_STATE_RESPONSE, id+1, "false");
+				_sendTCPResponse(client, "200 OK", response, "text/xml");
+				return true;
+			}
+
 			// Brightness
 			if ((pos = body.indexOf("bri")) > 0) {
 				unsigned char value = body.substring(pos+5).toInt();
@@ -323,6 +336,7 @@ bool fauxmoESP::_onTCPControl(AsyncClient *client, String url, String body) {
 				_devices[id].rgb[0] = rgb[0];
 				_devices[id].rgb[1] = rgb[1];
 				_devices[id].rgb[2] = rgb[2];
+				delete[] rgb;
 			} else if ((pos = body.indexOf("ct")) > 0) {
 				_devices[id].state = true;
 				uint16_t ct = body.substring(pos+4).toInt();
@@ -330,6 +344,7 @@ bool fauxmoESP::_onTCPControl(AsyncClient *client, String url, String body) {
 				_devices[id].rgb[0] = rgb[0];
 				_devices[id].rgb[1] = rgb[1];
 				_devices[id].rgb[2] = rgb[2];
+				delete[] rgb;
 			} else if (body.indexOf("false") > 0) {
 				_devices[id].state = false;
 			} else {
