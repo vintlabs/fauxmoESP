@@ -120,7 +120,7 @@ class fauxmoESP {
 
     private:
 
-        AsyncServer * _server;
+        AsyncServer * _server = NULL;
         bool _enabled = false;
         bool _internal = true;
         unsigned int _tcp_port = FAUXMO_TCP_PORT;

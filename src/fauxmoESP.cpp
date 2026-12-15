@@ -706,6 +706,15 @@ void fauxmoESP::enable(bool enable) {
         #endif
         DEBUG_MSG_FAUXMO("[FAUXMO] UDP server started\n");
 
+	} else {
+
+		// Stop listening, so the TCP port and the UDP socket are free for something else,
+		// e.g. a Wi-Fi setup portal on port 80. Connections already open are left to finish:
+		// their data is ignored while disabled and the RX timeout closes them.
+		if (_server) _server->end();
+		_udp.stop();
+		DEBUG_MSG_FAUXMO("[FAUXMO] TCP and UDP servers stopped\n");
+
 	}
 
 }
