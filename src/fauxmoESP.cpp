@@ -391,8 +391,15 @@ bool fauxmoESP::_onTCPData(AsyncClient *client, void *data, size_t len) {
 
     if (!_enabled) return false;
 
-	char * p = (char *) data;
-	p[len] = 0;
+	// Work on a private copy with room for the terminator. `data` points into the TCP stack's
+	// receive buffer, which can end right at data + len (it does on ESP8266), so terminating
+	// it in place with data[len] = 0 would write past the allocation and corrupt the heap.
+	char * buf = (char *) malloc(len + 1);
+	if (!buf) return false;
+	memcpy(buf, data, len);
+	buf[len] = 0;
+
+	char * p = buf;
 
 	#if DEBUG_FAUXMO_VERBOSE_TCP
 		DEBUG_MSG_FAUXMO("[FAUXMO] TCP request\n%s\n", p);
@@ -401,7 +408,8 @@ bool fauxmoESP::_onTCPData(AsyncClient *client, void *data, size_t len) {
 	// Method is the first word of the request
 	char * method = p;
 
-	while (*p != ' ') p++;
+	while (*p && *p != ' ') p++;
+	if (!*p) { free(buf); return false; }	// malformed: no space after the method
 	*p = 0;
 	p++;
 	
@@ -409,7 +417,8 @@ bool fauxmoESP::_onTCPData(AsyncClient *client, void *data, size_t len) {
 	char * url = p;
 
 	// Find next space
-	while (*p != ' ') p++;
+	while (*p && *p != ' ') p++;
+	if (!*p) { free(buf); return false; }	// malformed: no space after the url
 	*p = 0;
 	p++;
 
@@ -425,7 +434,10 @@ bool fauxmoESP::_onTCPData(AsyncClient *client, void *data, size_t len) {
 
 	bool isGet = (strncmp(method, "GET", 3) == 0);
 
-	return _onTCPRequest(client, isGet, url, body);
+	// _onTCPRequest takes Strings, which copy url and body, so buf can go afterwards
+	bool result = _onTCPRequest(client, isGet, url, body);
+	free(buf);
+	return result;
 
 }
 
