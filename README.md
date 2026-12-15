@@ -141,7 +141,7 @@ Current status of the library:
 
 * fauxmoESP 3.1.X: When using with gen3 devices TCP port must be 80. You can define it with the `setPort` method.
 
-* fauxmoESP 3.1.X: If you application already uses port 80 you can prevent fauxmoESP from creating its own webserver and inject the values from your application handlers to the library. Check the fauxmoESP_External_Server example.
+* fauxmoESP 3.1.X: If you application already uses port 80 you can prevent fauxmoESP from creating its own webserver and inject the values from your application handlers to the library. Check the fauxmoESP_External_Server example. With ESPAsyncWebServer, use the `process()` overload that returns the reply (`code`, `contentType`, `content`) and send it with `request->send()`, as the example does. The other `process()` writes straight to the connection, and ESPAsyncWebServer 3.x then sends a second response of its own after it.
 
 * ESP8266: build with the lwIP variant set to "v2 Higher Bandwidth": Tools > lwIP Variant in the Arduino IDE, or the `-DPIO_FRAMEWORK_ARDUINO_LWIP2_HIGHER_BANDWIDTH` build flag in PlatformIO (as in the examples). The default, "v2 Lower Memory", uses 536-byte TCP segments; some people have had discovery fail with it and others haven't (see [#236](https://github.com/vintlabs/fauxmoESP/issues/236) and [#227](https://github.com/vintlabs/fauxmoESP/issues/227)). Cores 3.0 and later only have lwIP v2. The old advice for core 2.4.x was "v1.4 Higher Bandwidth" (`-DPIO_FRAMEWORK_ARDUINO_LWIP_HIGHER_BANDWIDTH`); current PlatformIO versions ignore that flag.
 

@@ -108,6 +108,11 @@ class fauxmoESP {
         bool setState(unsigned char id, bool state, unsigned char value, byte* rgb);
         bool setState(const char * device_name, bool state, unsigned char value, byte* rgb);
         bool process(AsyncClient *client, bool isGet, String url, String body);
+        // For an external web server that sends replies itself (for example ESPAsyncWebServer's
+        // request->send(code, contentType, content)): handles the request like process() above, but returns
+        // the reply in code / contentType / content instead of writing it to the client.
+        // Returns false, leaving them unchanged, if the request is not for fauxmoESP.
+        bool process(bool isGet, String url, String body, int &code, String &contentType, String &content);
         void enable(bool enable);
         void createServer(bool internal) { _internal = internal; }
         void setPort(unsigned long tcp_port) { _tcp_port = tcp_port; }
@@ -128,6 +133,10 @@ class fauxmoESP {
         TSetStateCallback _setStateCallback = NULL;
         TSetStateWithColorCallback _setStateWithColorCallback = NULL;
         TGetStateCallback _getStateCallback = NULL;
+
+        // set only during process(isGet, url, body, code, contentType, content): _sendTCPResponse stores the reply here
+        struct fauxmo_reply_t { int code; String contentType; String content; };
+        fauxmo_reply_t * _capture = NULL;
 
         String _deviceJson(unsigned char id, bool all); 	// all = true means we are listing all devices so use full description template
 
