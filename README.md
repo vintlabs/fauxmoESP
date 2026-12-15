@@ -35,11 +35,11 @@ Besides the libraries already included with the Arduino Core for ESP8266 or ESP3
 
 ESP8266:
 
-* This library uses [ESPAsyncTCP][3] library by [me-no-dev][5]
+* [ESPAsyncTCP][3] 2.0.0 or later, from [ESP32Async][5]. Its repository was archived in January 2025, but 2.0.0 is still the version to use on ESP8266.
 
 ESP32:
 
-* This library uses [AsyncTCP][4] library by [me-no-dev][5]
+* [AsyncTCP][4] 3.3.5 or later, from [ESP32Async][5]
 
 Raspberry Pi Pico
 
@@ -57,8 +57,8 @@ You can look for it manually but I have gathered the URL here for convenience:
 
 |Device|Library|Repository|ZIP|
 |-|-|-|-|
-|ESP8266|**ESPAsyncTCP** by Hristo Gochkov ESP8266|[GIT](https://github.com/me-no-dev/ESPAsyncTCP)|[ZIP](https://github.com/me-no-dev/ESPAsyncTCP/archive/master.zip)|
-|ESP32|**AsyncTCP** by Hristo Gochkov ESP32|[GIT](https://github.com/me-no-dev/AsyncTCP)|[ZIP](https://github.com/me-no-dev/AsyncTCP/archive/master.zip)|
+|ESP8266|**ESPAsyncTCP** by ESP32Async|[GIT](https://github.com/ESP32Async/ESPAsyncTCP)|[ZIP](https://github.com/ESP32Async/ESPAsyncTCP/archive/refs/heads/main.zip)|
+|ESP32|**AsyncTCP** by ESP32Async|[GIT](https://github.com/ESP32Async/AsyncTCP)|[ZIP](https://github.com/ESP32Async/AsyncTCP/archive/refs/heads/main.zip)|
 |Raspberry Pi Pico W|**AsyncTCP_RP2040W** by Khoi Hoang |[GIT](https://github.com/khoih-prog/AsyncTCP_RP2040W)|[ZIP](https://github.com/khoih-prog/AsyncTCP_RP2040W/archive/master.zip)|
 
 ## Usage
@@ -137,27 +137,25 @@ Current status of the library:
 |Raspberry Pi Pico W Core 2.6.0|OK|OK|OK (1)|
 
 (1) When using gen3 devices TCP port must be 80 always.
-(2) Arduino Core for ESP8266 requires LwIP set to "v1.4 Higher Bandwidth".
+(2) Arduino Core for ESP8266 2.4.x requires LwIP set to "v1.4 Higher Bandwidth". For current cores, see the lwIP note below.
 
 * fauxmoESP 3.1.X: When using with gen3 devices TCP port must be 80. You can define it with the `setPort` method.
 
 * fauxmoESP 3.1.X: If you application already uses port 80 you can prevent fauxmoESP from creating its own webserver and inject the values from your application handlers to the library. Check the fauxmoESP_External_Server example.
 
-* fauxmoESP 3.X.X: When using Arduino Core for ESP8266 v2.4.X, double check you are building the project with LwIP Variant set to "v1.4 Higher Bandwidth". You can change it from the Tools menu in the Arduino IDE or passing the `-DPIO_FRAMEWORK_ARDUINO_LWIP_HIGHER_BANDWIDTH` build flag to PlatformIO.
+* ESP8266: build with the lwIP variant set to "v2 Higher Bandwidth": Tools > lwIP Variant in the Arduino IDE, or the `-DPIO_FRAMEWORK_ARDUINO_LWIP2_HIGHER_BANDWIDTH` build flag in PlatformIO (as in the examples). The default, "v2 Lower Memory", uses 536-byte TCP segments; some people have had discovery fail with it and others haven't (see [#236](https://github.com/vintlabs/fauxmoESP/issues/236) and [#227](https://github.com/vintlabs/fauxmoESP/issues/227)). Cores 3.0 and later only have lwIP v2. The old advice for core 2.4.x was "v1.4 Higher Bandwidth" (`-DPIO_FRAMEWORK_ARDUINO_LWIP_HIGHER_BANDWIDTH`); current PlatformIO versions ignore that flag.
 
 * The `onSetState` and `onGetState` callbacks are called from inside the network code (the AsyncTCP task on ESP32), so they should return as fast as possible: no `delay()` or network calls. In `onSetState`, rather than doing the work there, save the data (device_id and state, for instance) and process it from your main loop.
 
 * Some people have reported problems when the ESP and the Alexa devices are connected to different wireless networks (like 2.4 and 5GHz bands on some routers). See https://bitbucket.org/xoseperez/fauxmoesp/issues/53.
 
-* Latest version of ESP Async Webserver fails building with the current setup. Use version 1.2.2 max. See fauxmoESP_External_Server example `platformio.ini` file.
-
-* It is possible to find platformio trying to compile crap. Add this flag to your platformio.ini in order to avoid compiling libraries that are not being used or belongs to other platforms: lib_compat_mode=strict
+* PlatformIO: if a build tries to compile libraries meant for another platform (for example AsyncTCP in an ESP8266 build), add `lib_compat_mode = strict` to your platformio.ini, so that only libraries compatible with the platform and framework are used.
 
 [1]:https://github.com/esp8266/Arduino
 [2]:http://docs.platformio.org/en/stable/platforms/espressif8266.html#using-arduino-framework-with-staging-version
-[3]:https://github.com/me-no-dev/ESPAsyncTCP
-[4]:https://github.com/me-no-dev/AsyncTCP
-[5]:https://github.com/me-no-dev
+[3]:https://github.com/ESP32Async/ESPAsyncTCP
+[4]:https://github.com/ESP32Async/AsyncTCP
+[5]:https://github.com/ESP32Async
 [6]:https://github.com/makermusings/fauxmo
 [7]:https://github.com/earlephilhower/arduino-pico
 [8]:https://github.com/khoih-prog/AsyncTCP_RP2040W

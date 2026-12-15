@@ -53,7 +53,9 @@ void serverSetup() {
 
     // These two callbacks are required for gen1 and gen3 compatibility
     server.onRequestBody([](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
-        if (fauxmo.process(request->client(), request->method() == HTTP_GET, request->url(), String((char *)data))) return;
+        String body;
+        body.concat((const char *) data, len);   // data is not NUL-terminated
+        if (fauxmo.process(request->client(), request->method() == HTTP_GET, request->url(), body)) return;
         // Handle any other body request here...
     });
     server.onNotFound([](AsyncWebServerRequest *request) {
