@@ -95,6 +95,14 @@ void fauxmoESP::_handleUDP() {
 
 void fauxmoESP::_sendTCPResponse(AsyncClient *client, const char * code, char * body, const char * mime) {
 
+	// process() for an external server that sends the reply itself: hand it over instead of writing it
+	if (_capture) {
+		_capture->code = atoi(code);
+		_capture->contentType = mime;
+		_capture->content = body;
+		return;
+	}
+
 	char headers[strlen_P(FAUXMO_TCP_HEADERS) + 32];
 	snprintf_P(
 		headers, sizeof(headers),
@@ -648,6 +656,19 @@ bool fauxmoESP::setState(const char * device_name, bool state, unsigned char val
 
 bool fauxmoESP::process(AsyncClient *client, bool isGet, String url, String body) {
 	return _onTCPRequest(client, isGet, url, body);
+}
+
+bool fauxmoESP::process(bool isGet, String url, String body, int &code, String &contentType, String &content) {
+	// The request handlers use the client only to send the reply, which _sendTCPResponse captures instead
+	fauxmo_reply_t reply = { 0, String(), String() };
+	_capture = &reply;
+	bool handled = _onTCPRequest(NULL, isGet, url, body);
+	_capture = NULL;
+	if (!handled || reply.code == 0) return false;
+	code = reply.code;
+	contentType = reply.contentType;
+	content = reply.content;
+	return true;
 }
 
 void fauxmoESP::handle() {

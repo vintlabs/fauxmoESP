@@ -51,17 +51,26 @@ void serverSetup() {
         request->send(200, "text/plain", "Hello, world");
     });
 
-    // These two callbacks are required for gen1 and gen3 compatibility
+    // These two callbacks are required for gen1 and gen3 compatibility.
+    // A request body (Alexa's PUTs) arrives here first, possibly in several parts: keep it with the request.
     server.onRequestBody([](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
-        String body;
+        String body = request->getAttribute("body");
         body.concat((const char *) data, len);   // data is not NUL-terminated
-        if (fauxmo.process(request->client(), request->method() == HTTP_GET, request->url(), body)) return;
-        // Handle any other body request here...
+        request->setAttribute("body", body.c_str());
     });
+    // Called once the whole request has arrived. fauxmoESP returns its reply for the server to send.
     server.onNotFound([](AsyncWebServerRequest *request) {
-        String body = (request->hasParam("body", true)) ? request->getParam("body", true)->value() : String();
-        if (fauxmo.process(request->client(), request->method() == HTTP_GET, request->url(), body)) return;
+        // The body is either the one kept above or, for a form-encoded request, the "body" parameter
+        String body = request->hasAttribute("body") ? request->getAttribute("body")
+                    : request->hasParam("body", true) ? request->getParam("body", true)->value() : String();
+        int code;
+        String contentType, content;
+        if (fauxmo.process(request->method() == HTTP_GET, request->url(), body, code, contentType, content)) {
+            request->send(code, contentType, content);
+            return;
+        }
         // Handle not found request here...
+        request->send(404, "text/plain", "Not found");
     });
 
     // Start the server
