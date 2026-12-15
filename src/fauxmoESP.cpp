@@ -122,6 +122,10 @@ String fauxmoESP::_deviceJson(unsigned char id, bool all = true) {
 
 	if (all)
 	{
+		if (_getStateCallback) {
+			_getStateCallback(id, device.name, _devices[id].state, _devices[id].value);
+			device = _devices[id];
+		}
 		snprintf_P(
 			buffer, sizeof(buffer),
 			FAUXMO_DEVICE_JSON_TEMPLATE,

@@ -76,6 +76,7 @@ THE SOFTWARE.
 
 typedef std::function<void(unsigned char, const char *, bool, unsigned char)> TSetStateCallback;
 typedef std::function<void(unsigned char, const char *, bool, unsigned char, byte *)> TSetStateWithColorCallback;
+typedef std::function<void(unsigned char, const char *, bool&, unsigned char&)> TGetStateCallback;
 
 typedef struct {
     char * name;
@@ -101,6 +102,7 @@ class fauxmoESP {
         void setDeviceUniqueId(unsigned char id, const char *uniqueid);
         void onSetState(TSetStateCallback fn) { _setStateCallback = fn; }
         void onSetState(TSetStateWithColorCallback fn) { _setStateWithColorCallback = fn; }
+        void onGetState(TGetStateCallback fn) { _getStateCallback = fn; }
         bool setState(unsigned char id, bool state, unsigned char value);
         bool setState(const char * device_name, bool state, unsigned char value);
         bool setState(unsigned char id, bool state, unsigned char value, byte* rgb);
@@ -125,6 +127,7 @@ class fauxmoESP {
         AsyncClient * _tcpClients[FAUXMO_TCP_MAX_CLIENTS];
         TSetStateCallback _setStateCallback = NULL;
         TSetStateWithColorCallback _setStateWithColorCallback = NULL;
+        TGetStateCallback _getStateCallback = NULL;
 
         String _deviceJson(unsigned char id, bool all); 	// all = true means we are listing all devices so use full description template
 
