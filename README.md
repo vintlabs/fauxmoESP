@@ -98,6 +98,24 @@ void loop() {
 
 (Check the examples folder)
 
+### When a device changes outside Alexa
+
+If a device can change state without Alexa (a physical button, MQTT, a timer...), give fauxmoESP the new state so it reports it the next time Alexa asks. Either:
+
+- **push** it with `fauxmo.setState(device_id_or_name, state, value)` whenever it changes, or
+- **pull** it with `onGetState`, which is called each time Alexa asks for one device's state, just before the reply is sent:
+
+```cpp
+fauxmo.onGetState([](unsigned char device_id, const char * device_name, bool & state, unsigned char & value) {
+    state = digitalRead(RELAY_PIN);
+    value = state ? 255 : 0;
+});
+```
+
+What the callback sets is stored, as with `setState()`. Like `onSetState`, it should return quickly (see Troubleshooting).
+
+Neither way notifies Alexa by itself: fauxmoESP only answers when Alexa asks, so the Alexa app shows the change on its next query.
+
 ## To use with ESP-IDF
 
 Add `#include "Arduino.h"`
@@ -127,7 +145,7 @@ Current status of the library:
 
 * fauxmoESP 3.X.X: When using Arduino Core for ESP8266 v2.4.X, double check you are building the project with LwIP Variant set to "v1.4 Higher Bandwidth". You can change it from the Tools menu in the Arduino IDE or passing the `-DPIO_FRAMEWORK_ARDUINO_LWIP_HIGHER_BANDWIDTH` build flag to PlatformIO.
 
-* fauxmoESP 2.X.X: The `onGetState` method accepts a function (a callback) that will be called when a new message arrives. Try not to do many things inside the callback, it should return as fast as possible. Instead of adding logic here just save the data (device_id and state, for instance) and process it from your main loop.
+* The `onSetState` and `onGetState` callbacks are called from inside the network code (the AsyncTCP task on ESP32), so they should return as fast as possible: no `delay()` or network calls. In `onSetState`, rather than doing the work there, save the data (device_id and state, for instance) and process it from your main loop.
 
 * Some people have reported problems when the ESP and the Alexa devices are connected to different wireless networks (like 2.4 and 5GHz bands on some routers). See https://bitbucket.org/xoseperez/fauxmoesp/issues/53.
 
