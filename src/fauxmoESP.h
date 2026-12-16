@@ -113,7 +113,11 @@ class fauxmoESP {
         // the reply in code / contentType / content instead of writing it to the client.
         // Returns false, leaving them unchanged, if the request is not for fauxmoESP.
         bool process(bool isGet, String url, String body, int &code, String &contentType, String &content);
-        void enable(bool enable);
+        // enable(true) returns true if everything it starts is running: the TCP server (unless an external server
+        // is used) and the UDP discovery socket. false usually means another library already uses the TCP port
+        // (e.g. a web server on port 80) or UDP port 1900 (e.g. an SSDP library); see the debug output.
+        // fauxmoESP stays enabled either way. enable(false) returns true.
+        bool enable(bool enable);
         void createServer(bool internal) { _internal = internal; }
         void setPort(unsigned long tcp_port) { _tcp_port = tcp_port; }
         void handle();
@@ -122,6 +126,7 @@ class fauxmoESP {
 
         AsyncServer * _server = NULL;
         bool _enabled = false;
+        bool _started = false;  // result of the last enable(true)
         bool _internal = true;
         unsigned int _tcp_port = FAUXMO_TCP_PORT;
         std::vector<fauxmoesp_device_t> _devices;
