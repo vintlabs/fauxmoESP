@@ -134,12 +134,15 @@ String fauxmoESP::_deviceJson(unsigned char id, bool all = true) {
 			_getStateCallback(id, device.name, _devices[id].state, _devices[id].value);
 			device = _devices[id];
 		}
+		// Hue reports brightness as 1-254. fauxmoESP's value can be 0 (nothing set yet) or 255
+		// (a plain "on"), so keep what Alexa sees within Hue's range; the value itself is unchanged.
+		unsigned char bri = device.value < 1 ? 1 : (device.value > 254 ? 254 : device.value);
 		snprintf_P(
 			buffer, sizeof(buffer),
 			FAUXMO_DEVICE_JSON_TEMPLATE,
 			device.name, device.uniqueid,
 			device.state ? "true": "false",
-			device.value
+			bri
 		);
 	}
 	else
