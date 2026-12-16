@@ -98,6 +98,16 @@ void loop() {
 
 (Check the examples folder)
 
+### What onSetState receives
+
+`state` is on or off, and `value` is the brightness, on the Hue scale Alexa uses: 1 (dimmest) to 254 (full).
+
+- Alexa converts a percentage by multiplying by 2.54 and rounding up: "30 percent" arrives as 77, 100% as 254.
+- "Turn off" sets `state` to false and leaves `value` at the last brightness. Off is not brightness 0.
+- A "turn on" request without a brightness keeps the last brightness; a device that has never had one gets 255. Alexa may follow it with a brightness of its own: in tests, both an Echo and an Echo Dot sent 254 straight after turning on a new device, so `onSetState` can be called twice.
+
+`setState()` accepts any value from 0 to 255; fauxmoESP reports it to Alexa within 1–254.
+
 ### When a device changes outside Alexa
 
 If a device can change state without Alexa (a physical button, MQTT, a timer...), give fauxmoESP the new state so it reports it the next time Alexa asks. Either:

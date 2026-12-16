@@ -104,7 +104,8 @@ void setup() {
         
         // Callback when a command from Alexa is received. 
         // You can use device_id or device_name to choose the element to perform an action onto (relay, LED,...)
-        // State is a boolean (ON/OFF) and value a number from 0 to 255 (if you say "set kitchen light to 50%" you will receive a 128 here).
+        // State is a boolean (ON/OFF) and value the brightness as Alexa sends it, 1 to 254 ("set kitchen light to 50%" gives about 127).
+        // A plain "turn on" on a device that has no brightness yet gives 255. See "What onSetState receives" in the README.
         // Just remember not to delay too much here, this is a callback, exit as soon as possible.
         // If you have to do something more involved here set a flag and process it in your main loop.
         
