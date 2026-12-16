@@ -678,9 +678,9 @@ void fauxmoESP::handle() {
     if (_enabled) _handleUDP();
 }
 
-void fauxmoESP::enable(bool enable) {
+bool fauxmoESP::enable(bool enable) {
 
-	if (enable == _enabled) return;
+	if (enable == _enabled) return _enabled ? _started : true;
     _enabled = enable;
 	if (_enabled) {
 		DEBUG_MSG_FAUXMO("[FAUXMO] Enabled\n");
@@ -689,6 +689,8 @@ void fauxmoESP::enable(bool enable) {
 	}
 
     if (_enabled) {
+
+		bool ok = true;
 
 		// Start TCP server if internal
 		if (_internal) {
@@ -699,15 +701,27 @@ void fauxmoESP::enable(bool enable) {
 				}, 0);
 			}
 			_server->begin();
+			if (0 == _server->status()) {
+				DEBUG_MSG_FAUXMO("[FAUXMO] TCP server could not listen on port %d: is another server using it?\n", _tcp_port);
+				ok = false;
+			}
 		}
 
 		// UDP setup
 		#ifdef ESP32
-            _udp.beginMulticast(FAUXMO_UDP_MULTICAST_IP, FAUXMO_UDP_MULTICAST_PORT);
+            bool udp = _udp.beginMulticast(FAUXMO_UDP_MULTICAST_IP, FAUXMO_UDP_MULTICAST_PORT);
         #else
-            _udp.beginMulticast(WiFi.localIP(), FAUXMO_UDP_MULTICAST_IP, FAUXMO_UDP_MULTICAST_PORT);
+            bool udp = _udp.beginMulticast(WiFi.localIP(), FAUXMO_UDP_MULTICAST_IP, FAUXMO_UDP_MULTICAST_PORT);
         #endif
-        DEBUG_MSG_FAUXMO("[FAUXMO] UDP server started\n");
+		if (udp) {
+			DEBUG_MSG_FAUXMO("[FAUXMO] UDP server started\n");
+		} else {
+			DEBUG_MSG_FAUXMO("[FAUXMO] UDP multicast on port %d failed: is another library (e.g. SSDP) using it?\n", FAUXMO_UDP_MULTICAST_PORT);
+			ok = false;
+		}
+
+		_started = ok;
+		return ok;
 
 	} else {
 
@@ -716,7 +730,9 @@ void fauxmoESP::enable(bool enable) {
 		// their data is ignored while disabled and the RX timeout closes them.
 		if (_server) _server->end();
 		_udp.stop();
+		_started = false;
 		DEBUG_MSG_FAUXMO("[FAUXMO] TCP and UDP servers stopped\n");
+		return true;
 
 	}
 

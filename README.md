@@ -159,6 +159,8 @@ Current status of the library:
 
 * Some people have reported problems when the ESP and the Alexa devices are connected to different wireless networks (like 2.4 and 5GHz bands on some routers). See https://bitbucket.org/xoseperez/fauxmoesp/issues/53.
 
+* `fauxmo.enable(true)` returns `false` if it couldn't start everything, and with debug output on it says what failed. Usually another library already uses the TCP port (for example a web server on port 80) or, on ESP8266, UDP port 1900 (for example an SSDP library). Without the TCP server Alexa can't control the devices, and without UDP 1900 it can't discover them.
+
 * PlatformIO: if a build tries to compile libraries meant for another platform (for example AsyncTCP in an ESP8266 build), add `lib_compat_mode = strict` to your platformio.ini, so that only libraries compatible with the platform and framework are used.
 
 [1]:https://github.com/esp8266/Arduino
